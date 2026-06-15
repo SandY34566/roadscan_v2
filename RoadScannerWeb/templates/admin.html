@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Road Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.tailwindcss.css">
+
+    <style>
+        /* Memaksa baris tabel DataTables menjadi putih bersih */
+        table.dataTable tbody tr.odd, 
+        table.dataTable tbody tr.even,
+        table.dataTable tbody tr {
+            background-color: #ffffff !important;
+        }
+
+        /* Mengembalikan efek hover abu-abu terang */
+        table.dataTable tbody tr:hover {
+            background-color: #f8fafc !important; 
+        }
+
+        /* Memutihkan kotak Search dan Dropdown baris */
+        .dt-search input, 
+        .dt-length select {
+            background-color: #ffffff !important;
+            color: #1f2937 !important;
+            border: 1px solid #d1d5db !important;
+            border-radius: 0.5rem !important;
+            padding: 0.25rem 0.75rem !important;
+            outline: none !important;
+        }
+        
+        /* Memberi efek fokus biru pada kotak pencarian */
+        .dt-search input:focus, 
+        .dt-length select:focus {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        }
+
+        /* Memastikan teks header tetap abu-abu elegan */
+        table.dataTable thead th {
+            color: #6b7280 !important;
+            background-color: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased pb-10 relative">
+    
+    <div class="bg-white shadow-sm mb-8">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-extrabold text-gray-900">Dashboard Admin</h1>
+            <div class="flex items-center space-x-4">
+                <span class="text-sm font-bold text-gray-500">Halo, <span class="text-indigo-600">{{ session['username'] }}</span></span>
+                <a href="/logout" class="bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-bold border border-red-200 transition shadow-sm">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 space-y-10">
+        
+        <div>
+            <div class="flex items-center space-x-3 mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Laporan Menunggu Validasi</h2>
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full shadow-sm">{{ pending|length }} Antrean</span>
+            </div>
+            
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+                <div class="overflow-x-auto">
+                    <table id="tabelPending" class="min-w-full divide-y divide-gray-200 text-left w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Foto Bukti</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Hasil AI</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Data Pelapor</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Lokasi / Waktu</th>
+                                <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Aksi Validasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            {% for r in pending %}
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <img src="/{{ r.image_path.replace('\\', '/') }}" class="w-24 h-16 object-cover rounded-lg shadow-sm border border-gray-200">
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-3 py-1 inline-flex text-xs font-bold rounded-full text-white shadow-sm
+                                        {% if r.scan_result == 'Jalan Rusak' %} bg-red-600
+                                        {% elif r.scan_result == 'Jalan Kurang Baik' %} bg-yellow-500
+                                        {% else %} bg-green-500 {% endif %}">
+                                        {{ r.scan_result }}
+                                    </span>
+                                    <div class="text-xs font-bold mt-1 text-gray-500">{{ r.confidence }}% Yakin</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-bold text-gray-900">{{ r.nama }}</div>
+                                    <div class="text-xs text-gray-600">{{ r.email }}</div>
+                                    <div class="text-xs text-gray-500">{{ r.no_telp if r.no_telp else '-' }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500">
+                                    <div class="truncate w-48 text-xs mb-1 font-medium text-gray-700" title="{{ r.alamat }}">{{ r.alamat }}</div>
+                                    <div class="text-xs">{{ r.timestamp.strftime('%d-%m-%Y %H:%M') }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                    <div class="flex flex-col items-center space-y-2">
+                                        <button onclick="bukaModalAdmin('/{{ r.image_path.replace('\\', '/') }}', '{{ r.scan_result }}', '{{ r.confidence }}', '{{ r.nama }}', '{{ r.email }}', '{{ r.no_telp }}', '{{ r.alamat|replace('\n', ' ') }}', '{{ r.timestamp.strftime('%d-%m-%Y %H:%M') }}', {{ r.latitude }}, {{ r.longitude }})" 
+                                            class="w-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">
+                                            🔍 Lihat Detail
+                                        </button>
+                                        <div class="flex space-x-2 w-full">
+                                            <a href="/admin/action/{{ r.id }}/accept" class="flex-1 text-center bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">✓ ACC</a>
+                                            <a href="/admin/action/{{ r.id }}/reject" class="flex-1 text-center bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">✗ Tolak</a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-6">
+            <div class="flex items-center space-x-3 mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Manajemen Data History (Tervalidasi)</h2>
+                <span class="bg-gray-200 text-gray-700 text-xs font-bold px-3 py-1 rounded-full shadow-sm">{{ history|length }} Data Aktif</span>
+            </div>
+            
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+                <div class="overflow-x-auto">
+                    <table id="tabelHistory" class="min-w-full divide-y divide-gray-200 text-left w-full">
+                        <thead class="bg-gray-800 text-white">
+                            <tr>
+                                <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider">Foto Bukti</th>
+                                <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider">Hasil AI</th>
+                                <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider">Data Pelapor</th>
+                                <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider">Lokasi / Waktu</th>
+                                <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider">Opsi Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            {% for h in history %}
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <img src="/{{ h.image_path.replace('\\', '/') }}" class="w-16 h-12 object-cover rounded-lg shadow-sm border border-gray-200">
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-3 py-1 inline-flex text-xs font-bold rounded-full text-white shadow-sm
+                                        {% if h.scan_result == 'Jalan Rusak' %} bg-red-600
+                                        {% elif h.scan_result == 'Jalan Kurang Baik' %} bg-yellow-500
+                                        {% else %} bg-green-500 {% endif %}">
+                                        {{ h.scan_result }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-bold text-gray-900">{{ h.nama }}</div>
+                                    <div class="text-xs text-gray-600">{{ h.email }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500">
+                                    <div class="truncate w-48 text-xs mb-1 font-medium" title="{{ h.alamat }}">{{ h.alamat }}</div>
+                                    <div class="text-xs">{{ h.timestamp.strftime('%d-%m-%Y %H:%M') }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-center space-x-2">
+                                    <button onclick="bukaModalAdmin('/{{ h.image_path.replace('\\', '/') }}', '{{ h.scan_result }}', '{{ h.confidence }}', '{{ h.nama }}', '{{ h.email }}', '{{ h.no_telp }}', '{{ h.alamat|replace('\n', ' ') }}', '{{ h.timestamp.strftime('%d-%m-%Y %H:%M') }}', {{ h.latitude }}, {{ h.longitude }})" 
+                                        class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition inline-block">
+                                        🔍 Detail
+                                    </button>
+                                    <a href="/admin/action/{{ h.id }}/reject" onclick="return confirm('Hapus permanen data ini dari halaman publik?');" 
+                                       class="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition shadow-sm inline-block">
+                                        🗑️ Hapus
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {% if session['role'] == 'superadmin' %}
+        <div class="pt-6 border-t border-gray-200 mt-10">
+            <div class="flex items-center space-x-3 mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Manajemen Akses Admin</h2>
+                <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full shadow-sm">Khusus Super Admin</span>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 col-span-1 h-fit">
+                    <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wider border-b pb-2">Tambah Admin Baru</h3>
+                    <form action="/admin/tambah_admin" method="POST" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Username Admin</label>
+                            <input type="text" name="username" required class="w-full border border-gray-300 p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Password</label>
+                            <input type="password" name="password" required class="w-full border border-gray-300 p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-sm">
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-bold text-sm hover:bg-indigo-700 transition shadow-sm">
+                            + Daftarkan Admin
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 col-span-1 md:col-span-2">
+                    <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wider border-b pb-2">Daftar Admin Aktif</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-left">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Username</th>
+                                    <th class="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Role Akses</th>
+                                    <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% for a in admins %}
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-3 whitespace-nowrap font-bold text-gray-800">{{ a.username }}</td>
+                                    <td class="px-6 py-3 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-[10px] font-bold rounded-full shadow-sm text-white
+                                            {% if a.role == 'superadmin' %} bg-purple-600 {% else %} bg-blue-500 {% endif %}">
+                                            {{ a.role|upper }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-3 whitespace-nowrap text-center">
+                                        {% if a.username != 'admin' %}
+                                        <a href="/admin/hapus_admin/{{ a.id }}" onclick="return confirm('Cabut akses admin ini?');" 
+                                           class="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition shadow-sm inline-block">
+                                            Cabut Akses
+                                        </a>
+                                        {% else %}
+                                        <span class="text-xs text-gray-400 italic">Akun Utama</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div id="modalAdmin" class="fixed inset-0 bg-gray-900 bg-opacity-70 hidden flex items-center justify-center z-50 transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-11/12 max-w-5xl overflow-hidden transform transition-all">
+            <div class="bg-gray-800 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-white">Detail Lengkap Laporan</h3>
+                <button onclick="tutupModalAdmin()" class="text-gray-300 hover:text-red-400 transition text-3xl font-bold leading-none">×</button>
+            </div>
+            
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 h-[75vh] overflow-y-auto">
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Foto Bukti Jalan</p>
+                        <img id="detailImg" src="" alt="Foto Jalan" class="w-full h-64 object-cover rounded-xl border border-gray-300 shadow-sm">
+                    </div>
+                    
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-inner">
+                        <p class="text-xs font-bold text-blue-800 mb-3 uppercase tracking-wide border-b border-blue-200 pb-2">Analisis AI</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-xs text-gray-600 font-medium">Hasil Deteksi:</p>
+                                <span id="detailStatus" class="inline-block mt-1 px-4 py-1 text-sm font-bold text-white rounded-full shadow-sm"></span>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-600 font-medium">Tingkat Confidence:</p>
+                                <span id="detailConfidence" class="text-lg font-extrabold text-blue-700"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-inner">
+                        <p class="text-xs font-bold text-gray-600 mb-3 uppercase tracking-wide border-b border-gray-200 pb-2">Data Pelapor</p>
+                        <div class="space-y-2">
+                            <p class="text-sm"><span class="font-medium text-gray-500 w-24 inline-block">Nama</span> <span id="detailNama" class="text-gray-900 font-bold"></span></p>
+                            <p class="text-sm"><span class="font-medium text-gray-500 w-24 inline-block">Email</span> <span id="detailEmail" class="text-gray-900 font-bold"></span></p>
+                            <p class="text-sm"><span class="font-medium text-gray-500 w-24 inline-block">No. Telp</span> <span id="detailTelp" class="text-gray-900 font-bold"></span></p>
+                            <p class="text-sm"><span class="font-medium text-gray-500 w-24 inline-block">Waktu Submit</span> <span id="detailTime" class="text-gray-900 font-bold"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Lokasi Peta & Koordinat</p>
+                    <div class="bg-gray-50 p-3 rounded-t-xl border-t border-l border-r border-gray-200 space-y-2">
+                        <p class="text-sm font-medium text-gray-800" id="detailAlamat"></p>
+                        <p class="text-xs text-blue-600 font-mono mt-1" id="detailKoordinat"></p>
+                        <div class="pt-1">
+                            <a id="detailGmapsLink" href="#" target="_blank" class="inline-flex items-center justify-center w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-bold transition shadow-sm">
+                                🌐 Buka Titik di Google Maps
+                            </a>
+                        </div>
+                    </div>
+                    <div id="mapAdmin" class="w-full flex-grow rounded-b-xl border border-gray-300 z-0 shadow-inner min-h-[300px]"></div>
+                </div>
+            </div>
+            
+            <div class="bg-gray-100 px-6 py-4 border-t border-gray-200 text-right">
+                <button onclick="tutupModalAdmin()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2.5 rounded-xl font-bold transition shadow-sm">Tutup Preview</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script>
+    <script src="https://cdn.datatables.net/2.0.3/js/dataTables.tailwindcss.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            const dataTableConfig = {
+                pageLength: 10,
+                language: {
+                    search: "🔍 Cari Data:",
+                    lengthMenu: "Tampilkan _MENU_ baris per halaman",
+                    info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+                    infoEmpty: "Tidak ada data yang tersedia",
+                    infoFiltered: "(difilter dari _MAX_ total data)",
+                    zeroRecords: "Pencarian tidak menemukan kecocokan data",
+                    emptyTable: "Belum ada data di tabel ini.",
+                }
+            };
+
+            $('#tabelPending').DataTable(dataTableConfig);
+            $('#tabelHistory').DataTable(dataTableConfig);
+        });
+
+        var mapAdmin = L.map('mapAdmin').setView([-6.200000, 106.816666], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapAdmin);
+        var markerAdmin;
+
+        function bukaModalAdmin(imgPath, status, conf, nama, email, telp, alamat, time, lat, lng) {
+            document.getElementById('detailImg').src = imgPath;
+            document.getElementById('detailNama').innerText = nama;
+            document.getElementById('detailEmail').innerText = email;
+            document.getElementById('detailTelp').innerText = (telp && telp !== 'None' && telp !== '') ? telp : '-';
+            document.getElementById('detailAlamat').innerText = alamat;
+            document.getElementById('detailTime').innerText = time;
+            document.getElementById('detailStatus').innerText = status;
+            document.getElementById('detailKoordinat').innerText = "Lat: " + lat + " | Lng: " + lng;
+            document.getElementById('detailConfidence').innerText = conf + "%";
+
+            document.getElementById('detailGmapsLink').href = "https://www.google.com/maps?q=" + lat + "," + lng;
+
+            var statusBadge = document.getElementById('detailStatus');
+            if(status === 'Jalan Rusak') {
+                statusBadge.className = "inline-block mt-1 px-4 py-1 text-sm font-bold text-white rounded-full bg-red-600 shadow-sm";
+            } else if(status === 'Jalan Kurang Baik') {
+                statusBadge.className = "inline-block mt-1 px-4 py-1 text-sm font-bold text-white rounded-full bg-yellow-500 shadow-sm";
+            } else {
+                statusBadge.className = "inline-block mt-1 px-4 py-1 text-sm font-bold text-white rounded-full bg-green-500 shadow-sm";
+            }
+
+            document.getElementById('modalAdmin').classList.remove('hidden');
+
+            setTimeout(function() {
+                mapAdmin.invalidateSize(); 
+                mapAdmin.setView([lat, lng], 17); 
+                
+                if (markerAdmin) mapAdmin.removeLayer(markerAdmin);
+                markerAdmin = L.marker([lat, lng]).addTo(mapAdmin);
+            }, 200);
+        }
+
+        function tutupModalAdmin() {
+            document.getElementById('modalAdmin').classList.add('hidden');
+        }
+
+        document.getElementById('modalAdmin').addEventListener('click', function(e) {
+            if (e.target === this) tutupModalAdmin();
+        });
+    </script>
+</body>
+</html>

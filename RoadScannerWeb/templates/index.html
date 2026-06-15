@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Road Scanner - Deteksi Kerusakan Jalan Berbasis AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans antialiased text-gray-800">
+
+    <header class="bg-white shadow-md sticky top-0 z-40 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-md">
+                    <i class="fa-solid fa-road-circle-exclamation text-lg"></i>
+                </div>
+                <h1 class="text-2xl font-black text-gray-900 tracking-tight">Road<span class="text-blue-600">Scanner</span></h1>
+            </div>
+            <nav class="hidden md:flex space-x-6 font-semibold text-sm">
+                <a href="#beranda" class="text-gray-600 hover:text-blue-600 transition">Beranda</a>
+                <a href="#form-lapor" class="text-gray-600 hover:text-blue-600 transition">Buat Laporan</a>
+                <a href="#history" class="text-gray-600 hover:text-blue-600 transition">Riwayat Laporan</a>
+                <a href="/login" class="text-blue-600 border border-blue-600 px-5 py-1.5 rounded-full hover:bg-blue-50 transition shadow-sm">
+                    <i class="fa-solid fa-user-shield mr-1"></i> Admin
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <section id="beranda" class="relative bg-white overflow-hidden border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-6 py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="space-y-6">
+                <div class="inline-flex items-center space-x-2 bg-blue-50 border border-blue-100 text-blue-700 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm">
+                    <span class="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    <span>AI MobileNetV2 Terintegrasi</span>
+                </div>
+                <h2 class="text-4xl lg:text-5xl font-black text-gray-900 leading-tight">
+                    Laporkan Kerusakan Jalan Secara <span class="text-blue-600">Cerdas & Real-Time</span>
+                </h2>
+                <p class="text-lg text-gray-600 font-medium leading-relaxed">
+                    Road Scanner adalah platform inovatif pemetaan infrastruktur yang memanfaatkan Deep Learning. Cukup unggah foto, biarkan Kecerdasan Buatan mengklasifikasikan tingkat kerusakan aspal, dan sistem akan melacak lokasi Anda secara otomatis.
+                </p>
+                <div class="pt-4 flex space-x-4">
+                    <a href="#form-lapor" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-blue-200 transition text-lg flex items-center">
+                        <i class="fa-solid fa-camera mr-3"></i> Mulai Scan Jalan
+                    </a>
+                    <a href="#history" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-8 py-4 rounded-xl font-bold shadow-sm transition text-lg">
+                        Lihat Peta Laporan
+                    </a>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-200 shadow-sm transform translate-y-4">
+                    <i class="fa-solid fa-brain text-3xl text-blue-600 mb-3"></i>
+                    <h3 class="font-bold text-gray-900">Klasifikasi AI</h3>
+                    <p class="text-sm text-gray-500 mt-2">Mendeteksi 3 kelas: Jalan Baik, Kurang Baik, dan Rusak.</p>
+                </div>
+                <div class="bg-blue-600 p-6 rounded-2xl shadow-lg text-white">
+                    <i class="fa-solid fa-map-location-dot text-3xl mb-3"></i>
+                    <h3 class="font-bold">Reverse Geocoding</h3>
+                    <p class="text-sm text-blue-100 mt-2">Menyematkan koordinat GPS dan alamat fisik secara instan.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="form-lapor" class="py-20 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-black text-gray-900">Form Laporan Kerusakan</h2>
+                <p class="text-gray-500 mt-2">Unggah foto jalan rusak dan biarkan AI kami mendeteksinya. Alamat akan terisi otomatis.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
+                <form action="/scan" method="POST" enctype="multipart/form-data" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Nama Lengkap *</label>
+                            <input type="text" name="nama" placeholder="Masukkan nama Anda" required class="w-full border border-gray-300 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Email Valid *</label>
+                            <input type="email" name="email" placeholder="contoh@email.com" required class="w-full border border-gray-300 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">No. Telepon (Opsional)</label>
+                        <input type="tel" name="no_telp" placeholder="081234567890" class="w-full border border-gray-300 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Upload Foto Jalan *</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-gray-100 transition cursor-pointer group">
+                            <i class="fa-solid fa-cloud-arrow-up text-4xl text-gray-400 group-hover:text-blue-500 mb-3 transition"></i>
+                            <input type="file" name="image" accept="image/*" required class="w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Konfirmasi Lokasi di Peta *</label>
+                        <div id="mapInput" class="h-72 rounded-xl border border-gray-300 z-0 shadow-inner"></div>
+                        <p class="text-xs text-blue-600 font-semibold mt-2"><i class="fa-solid fa-circle-info mr-1"></i> Geser pin biru (marker) jika lokasi kurang pas.</p>
+                    </div>
+                    
+                    <input type="hidden" name="latitude" id="lat">
+                    <input type="hidden" name="longitude" id="lng">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Alamat Terdeteksi</label>
+                        <textarea name="alamat" id="alamat" rows="2" placeholder="Sedang mendeteksi alamat otomatis..." readonly required class="w-full border border-gray-300 p-3.5 rounded-xl bg-gray-100 text-sm text-gray-700 outline-none font-medium"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 text-white py-4 rounded-xl font-black text-lg hover:bg-blue-700 shadow-lg hover:shadow-blue-300 transition transform hover:-translate-y-0.5">
+                        <i class="fa-solid fa-microchip mr-2"></i> Proses AI Scanner
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    {% if hasil_laporan %}
+    <section id="hasil-scan" class="max-w-4xl mx-auto mb-16 p-6 rounded-3xl shadow-xl border-l-8 bg-white
+        {% if hasil_laporan.confidence >= 80.0 %} border-green-500 {% else %} border-red-500 {% endif %}">
+        
+        <h3 class="text-2xl font-black mb-6 {% if hasil_laporan.confidence >= 80.0 %} text-green-800 {% else %} text-red-800 {% endif %}">
+            <i class="fa-solid fa-clipboard-check mr-2"></i> Hasil Pemindaian AI Selesai
+        </h3>
+        
+        <div class="flex flex-col md:flex-row gap-8">
+            {% if hasil_laporan.image_path %}
+            <div class="w-full md:w-1/3">
+                <img src="{{ hasil_laporan.image_path }}" class="w-full h-56 object-cover rounded-2xl shadow-md border border-gray-200">
+            </div>
+            {% endif %}
+            
+            <div class="flex-1 space-y-3">
+                <p class="text-sm"><span class="font-bold text-gray-500 inline-block w-32">Nama Pelapor</span> <span class="font-bold text-gray-900">{{ hasil_laporan.nama }}</span></p>
+                <p class="text-sm flex"><span class="font-bold text-gray-500 inline-block w-32 shrink-0">Alamat</span> <span class="text-gray-700 font-medium leading-snug">{{ hasil_laporan.alamat }}</span></p>
+                
+                <div class="pt-3 border-t border-gray-100 mt-4">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Analisis Sistem</p>
+                    <span class="inline-block px-5 py-2 text-sm font-black rounded-full text-white shadow-sm
+                        {% if hasil_laporan.hasil_ai == 'Jalan Rusak' %} bg-red-600 
+                        {% elif hasil_laporan.hasil_ai == 'Jalan Kurang Baik' %} bg-yellow-500 
+                        {% else %} bg-green-500 {% endif %}">
+                        {{ hasil_laporan.hasil_ai }}
+                    </span>
+                </div>
+                
+                <div class="flex items-center space-x-2 mt-2">
+                    <p class="text-sm font-bold text-gray-600">Confidence Score:</p>
+                    <p class="text-lg font-black {% if hasil_laporan.confidence >= 80.0 %} text-green-600 {% else %} text-red-600 {% endif %}">
+                        {{ hasil_laporan.confidence }}%
+                    </p>
+                </div>
+                
+                <div class="mt-4 text-sm font-bold p-4 rounded-xl {% if hasil_laporan.confidence >= 80.0 %} bg-green-50 text-green-800 border border-green-100 {% else %} bg-red-50 text-red-800 border border-red-100 {% endif %}">
+                    <i class="fa-solid fa-circle-info mr-2"></i> {{ hasil_laporan.keterangan }}
+                </div>
+            </div>
+        </div>
+    </section>
+    <script> window.location.hash = '#hasil-scan'; </script>
+    {% endif %}
+
+    <section id="history" class="py-20 bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-black text-gray-900">Riwayat Laporan Tervalidasi</h2>
+                <p class="text-gray-500 mt-2">Daftar infrastruktur jalan yang telah dianalisis AI dan diverifikasi oleh Administrator.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-200">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-slate-800 text-white">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Foto Lokasi</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Status AI</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Pelapor</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Alamat & Waktu</th>
+                                <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-100">
+                            {% for report in laporan_acc %}
+                            <tr class="hover:bg-blue-50 transition duration-150">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <img src="/{{ report.image_path.replace('\\', '/') }}" class="h-16 w-24 object-cover rounded-xl shadow-sm border border-gray-200">
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-4 py-1.5 inline-flex text-xs font-bold rounded-full shadow-sm text-white
+                                        {% if report.scan_result == 'Jalan Rusak' %} bg-red-600
+                                        {% elif report.scan_result == 'Jalan Kurang Baik' %} bg-yellow-500
+                                        {% else %} bg-green-500 {% endif %}">
+                                        {{ report.scan_result }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-bold text-gray-900">{{ report.nama }}</div>
+                                    <div class="text-xs text-gray-500 font-medium">{{ report.email }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-600">
+                                    <div class="truncate w-56 text-xs mb-1 font-semibold" title="{{ report.alamat }}">{{ report.alamat }}</div>
+                                    <div class="text-xs"><i class="fa-regular fa-clock mr-1"></i> {{ report.timestamp.strftime('%d-%m-%Y %H:%M') }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                    <button onclick="bukaModal('/{{ report.image_path.replace('\\', '/') }}', '{{ report.scan_result }}', '{{ report.confidence }}', '{{ report.nama }}', '{{ report.email }}', '{{ report.no_telp | default('-', true) }}', '{{ report.alamat|replace('\n', ' ') }}', '{{ report.timestamp.strftime('%d-%m-%Y %H:%M') }}', {{ report.latitude }}, {{ report.longitude }})" 
+                                        class="bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white border border-blue-200 px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm">
+                                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Detail
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="px-6 py-16 text-center text-gray-500 font-medium text-lg">
+                                    <i class="fa-solid fa-folder-open text-4xl text-gray-300 mb-3 block"></i>
+                                    Belum ada riwayat laporan yang tervalidasi.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="modalDetail" class="fixed inset-0 bg-slate-900 bg-opacity-70 hidden flex items-center justify-center z-50 transition-opacity backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl w-11/12 max-w-4xl overflow-hidden transform transition-all">
+            <div class="bg-slate-800 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-file-lines mr-2"></i> Detail Laporan Terverifikasi</h3>
+                <button onclick="tutupModal()" class="text-slate-400 hover:text-white transition text-2xl font-bold leading-none">&times;</button>
+            </div>
+            
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 h-[70vh] overflow-y-auto">
+                <div class="space-y-5">
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Foto Bukti Jalan</p>
+                        <img id="detailImg" src="" alt="Foto Jalan" class="w-full h-56 object-cover rounded-2xl border border-gray-200 shadow-sm">
+                    </div>
+                    <div class="bg-slate-50 p-5 rounded-2xl border border-gray-200 shadow-inner">
+                        <p class="text-sm mb-3">
+                            <span class="font-bold text-gray-500 block text-xs uppercase mb-1">Pelapor</span> 
+                            <span id="detailNama" class="text-gray-900 font-black text-lg"></span> <br> 
+                            <span id="detailEmail" class="text-gray-600 font-medium text-sm"></span> <br>
+                            <span class="text-gray-700 font-bold text-sm mt-1 inline-block"><i class="fa-solid fa-phone mr-1 text-gray-400"></i> <span id="detailNoTelp"></span></span>
+                        </p>
+                        <p class="text-sm mb-3"><span class="font-bold text-gray-500 block text-xs uppercase mb-1">Alamat Terdeteksi</span> <span id="detailAlamat" class="text-gray-800 font-medium"></span></p>
+                        <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-200">
+                            <div>
+                                <span class="font-bold text-gray-500 block text-[10px] uppercase mb-1">Confidence AI</span>
+                                <span id="detailConfidence" class="text-blue-700 font-black text-xl"></span>
+                            </div>
+                            <div>
+                                <span class="font-bold text-gray-500 block text-[10px] uppercase mb-1">Waktu Lapor</span>
+                                <span id="detailTime" class="text-gray-800 font-bold text-sm"></span>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <span class="font-bold text-gray-500 block text-[10px] uppercase mb-1">Hasil AI</span>
+                            <span id="detailStatus" class="inline-block px-4 py-1.5 text-sm font-black text-white rounded-full shadow-sm"></span>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-gray-200">
+                            <a id="detailGmapsLink" href="#" target="_blank" class="flex items-center justify-center w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 py-2 rounded-xl text-sm font-bold transition shadow-sm">
+                                <i class="fa-solid fa-map-location-dot mr-2"></i> Buka Titik di Google Maps
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Titik Koordinat GPS</p>
+                    <div class="bg-white border border-gray-200 p-2 rounded-t-2xl font-mono text-xs text-blue-600 font-bold text-center" id="detailKoordinat"></div>
+                    <div id="mapDetail" class="w-full flex-grow rounded-b-2xl border-b border-l border-r border-gray-200 z-0 shadow-inner min-h-[250px]"></div>
+                </div>
+            </div>
+            
+            <div class="bg-slate-50 px-6 py-4 border-t border-gray-200 text-right">
+                <button onclick="tutupModal()" class="bg-slate-700 hover:bg-slate-800 text-white px-8 py-2.5 rounded-xl font-bold transition shadow-sm">Tutup Preview</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Logika Map Form Input
+        var mapInput = L.map('mapInput').setView([-6.200000, 106.816666], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapInput);
+        var markerInput;
+
+        function getAlamat(lat, lng) {
+            document.getElementById('alamat').value = "Mencari detail alamat...";
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
+                .then(res => res.json())
+                .then(data => {
+                    if(data && data.display_name) {
+                        document.getElementById('alamat').value = data.display_name;
+                    } else {
+                        document.getElementById('alamat').value = "Alamat spesifik tidak ditemukan di koordinat ini.";
+                    }
+                }).catch(err => {
+                    document.getElementById('alamat').value = "Gagal memuat alamat. Pastikan koneksi internet stabil.";
+                });
+        }
+
+        function updateMarkerPosition(e) {
+            var position = markerInput.getLatLng();
+            document.getElementById('lat').value = position.lat;
+            document.getElementById('lng').value = position.lng;
+            getAlamat(position.lat, position.lng);
+        }
+
+        if(navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                var lat = pos.coords.latitude;
+                var lng = pos.coords.longitude;
+                mapInput.setView([lat, lng], 16);
+                
+                markerInput = L.marker([lat, lng], {draggable: true}).addTo(mapInput);
+                document.getElementById('lat').value = lat;
+                document.getElementById('lng').value = lng;
+                getAlamat(lat, lng);
+
+                markerInput.on('dragend', updateMarkerPosition);
+            }, function() {
+                document.getElementById('alamat').value = "Akses GPS ditolak. Silakan klik peta secara manual untuk menentukan lokasi.";
+            });
+        }
+
+        mapInput.on('click', function(e) {
+            if (markerInput) mapInput.removeLayer(markerInput);
+            markerInput = L.marker(e.latlng, {draggable: true}).addTo(mapInput);
+            document.getElementById('lat').value = e.latlng.lat;
+            document.getElementById('lng').value = e.latlng.lng;
+            getAlamat(e.latlng.lat, e.latlng.lng);
+            
+            markerInput.on('dragend', updateMarkerPosition);
+        });
+
+        // Logika Map Modal History
+        var mapDetail = L.map('mapDetail').setView([-6.200000, 106.816666], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapDetail);
+        var markerDetail;
+
+        function bukaModal(imgPath, status, conf, nama, email, noTelp, alamat, time, lat, lng) {
+            document.getElementById('detailImg').src = imgPath;
+            document.getElementById('detailNama').innerText = nama;
+            document.getElementById('detailEmail').innerText = email;
+            document.getElementById('detailNoTelp').innerText = noTelp; 
+            document.getElementById('detailAlamat').innerText = alamat;
+            document.getElementById('detailTime').innerText = time;
+            document.getElementById('detailStatus').innerText = status;
+            document.getElementById('detailKoordinat').innerText = lat + ", " + lng;
+            document.getElementById('detailConfidence').innerText = conf + "%";
+            document.getElementById('detailGmapsLink').href = "https://www.google.com/maps?q=" + lat + "," + lng;
+
+            var statusBadge = document.getElementById('detailStatus');
+            if(status === 'Jalan Rusak') statusBadge.className = "inline-block px-4 py-1.5 text-sm font-black text-white rounded-full bg-red-600 shadow-sm";
+            else if(status === 'Jalan Kurang Baik') statusBadge.className = "inline-block px-4 py-1.5 text-sm font-black text-white rounded-full bg-yellow-500 shadow-sm";
+            else statusBadge.className = "inline-block px-4 py-1.5 text-sm font-black text-white rounded-full bg-green-500 shadow-sm";
+
+            document.getElementById('modalDetail').classList.remove('hidden');
+
+            setTimeout(function() {
+                mapDetail.invalidateSize(); 
+                mapDetail.setView([lat, lng], 17); 
+                
+                if (markerDetail) mapDetail.removeLayer(markerDetail);
+                markerDetail = L.marker([lat, lng]).addTo(mapDetail);
+            }, 200);
+        }
+
+        function tutupModal() {
+            document.getElementById('modalDetail').classList.add('hidden');
+        }
+
+        document.getElementById('modalDetail').addEventListener('click', function(e) {
+            if (e.target === this) tutupModal();
+        });
+    </script>
+</body>
+</html>
